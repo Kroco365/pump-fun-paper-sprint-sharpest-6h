@@ -32,6 +32,7 @@ RQ_MIN = 5 * SOL                  # real reserves band worth trading
 RQ_MAX = 60 * SOL
 MAX_AGE = 3000                    # only young curves (~20 minutes)
 MIN_BUYERS = 5
+PEAK_FLOOR = 0.85                 # burst must still be near its high
 ACCUM_SLOTS = 10                  # slices only right after entry
 TAKE_PROFIT = 1.50                # sell value / cost
 STOP_LOSS = 0.80
@@ -68,7 +69,7 @@ def sell_quote(tokens, vq, vt):
 class Mint:
     __slots__ = ("create_slot", "vq", "vt", "rq", "rt", "buyers",
                  "hist_slots", "hist_price", "last_trade_slot",
-                 "complete", "off_q", "off_t")
+                 "complete", "off_q", "off_t", "peak_price")
 
     def __init__(self, ev):
         self.create_slot = ev["slot"]
@@ -83,6 +84,7 @@ class Mint:
         self.complete = False
         self.off_q = 0   # our net quote pushed into the curve
         self.off_t = 0   # our net tokens pulled out of the curve
+        self.peak_price = self.vq / self.vt
 
     def price(self):
         return self.vq / self.vt
@@ -174,6 +176,8 @@ class Bot:
                 m.buyers.add(ev["user"])
             m.hist_slots.append(ev["slot"])
             m.hist_price.append(m.price())
+            if m.price() > m.peak_price:
+                m.peak_price = m.price()
             touched.add(mint)
         elif kind == "CompleteEvent":
             m = self.mints.get(mint)
@@ -348,6 +352,8 @@ class Bot:
             if ref is None or ref <= 0:
                 continue
             mom = m.price() / ref - 1.0
+            if m.price() < PEAK_FLOOR * m.peak_price:
+                continue    # burst already dumped off its high; skip
             if (not entries_blocked and age <= MAX_AGE
                     and RQ_MIN <= m.rq <= RQ_MAX
                     and len(m.buyers) >= MIN_BUYERS

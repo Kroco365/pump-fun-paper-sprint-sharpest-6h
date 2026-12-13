@@ -18,7 +18,9 @@ the last 100 slots while real reserves sit in a liquid 5-60 SOL band.
 Those bursts kept running for the next couple of hundred slots often
 enough to beat the 1.25%-per-side curve fees plus impact.
 
-- **Entry:** burst trigger above, at least 5 distinct buyers so far.
+- **Entry:** burst trigger above, at least 5 distinct buyers so far,
+  and price still within 15% of the coin's all-time high (a burst that
+  has already dumped off its high is skipped).
   Size is tiered: 1.3 SOL for a +50% burst, 2.5 SOL for +80% or more,
   accumulated in slices capped at 1% of decision-time real reserves
   over the first 10 slots after entry. A coin that bursts again after
